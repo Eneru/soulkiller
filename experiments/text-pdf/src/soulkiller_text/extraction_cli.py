@@ -19,6 +19,7 @@ from .local_model_profiles import QWEN_1_7B, QWEN_4B
 from .manual_cli_constants import CANCELLED, DEFAULT_CORPUS, FAILURE, SUCCESS
 from .pdf_corpus_fixture import PdfCorpusFixture
 from .placement_client import approved_prompt, simulate_completion
+from .placement_ssh import ssh_completion
 from .run_status import RunStatus
 from .run_store_error import RunStoreError
 from .saved_run import run_saved_corpus
@@ -56,6 +57,9 @@ def _ask_arguments(child: argparse.ArgumentParser) -> None:
         help="Run the offline 4B candidate with application-rendered citations.",
     )
 
+    backend.add_argument(
+        "--remote-ssh", action="store_true", help="Run one approved synthetic SSH trial case."
+    )
     backend.add_argument(
         "--simulate-remote", action="store_true", help="Run the synthetic placement worker."
     )
@@ -131,9 +135,12 @@ def _ask_text(args: argparse.Namespace) -> str:
         model = local
     elif args.local_model_structured or args.local_model_4b:
         structured = local
-    elif args.simulate_remote:
+    elif args.simulate_remote or args.remote_ssh:
         expected = approved_prompt(args.corpus, args.language, args.evidence_query, args.question)
-        structured = partial(simulate_completion, expected=expected)
+        if args.remote_ssh:
+            structured = partial(ssh_completion, workspace=workspace, expected=expected)
+        else:
+            structured = partial(simulate_completion, expected=expected)
     else:
         model = partial(demo_completion, case=args.demo_case, language=args.language)
     result = ask_saved(

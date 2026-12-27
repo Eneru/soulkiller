@@ -15,20 +15,21 @@ In the container terminal:
 id
 pwd
 git --version
+ssh -V
 node --version
 npm --version
 openspec --version
 rg --version
 python --version
 python -m pip check
-python -c 'import pypdf; assert pypdf.__version__ == "6.21.4"'
+python -c 'import pypdf; assert pypdf.__version__ == "7.2.0"'
 test "$(id -u)" -ne 0
 test "$PWD" = /workspaces/soulkiller
 test ! -S /var/run/docker.sock
 ```
 
 Expected: a non-root user, the correct workspace, Git 2.43.0, Node.js v24.21.0,
-OpenSpec 1.13.2, ripgrep 14.1.0, experimental CPython 3.13.16 and base pypdf 6.21.4. No LLM credential is required.
+OpenSpec 1.13.2, ripgrep 14.1.0, experimental CPython 3.13.16 and base pypdf 7.2.0. The SSH client package is `1:9.6p1-3ubuntu13.20` and runs only for an explicit placement trial. No LLM credential is required.
 
 ## Writes and persistence
 

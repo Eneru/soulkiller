@@ -106,5 +106,47 @@ from 222 prompt tokens, producing 75 output tokens. The cgroup peak was
 4,294,971,392 bytes. The answer described a disagreement about one lamp.
 The client resolved both citations to local PDF pages 1 and 2, and the
 worker's model listener closed. This smoke test exercises the real worker
-over local pipes. The authenticated transport and a paired placement
-measurement remain separate tasks.
+over local pipes. A paired placement measurement uses the SSH client described below.
+
+## SSH client configuration
+
+After approving the live endpoint, use a connected devcontainer and place three
+files in the ignored `.soulkiller-local/placement-ssh/` directory.
+
+- `endpoint.json` contains exactly `host`, `port` and `user`. Use a numeric
+  RFC 1918 IPv4 address reachable over the designated private route, a port
+  number and the dedicated account name.
+- `identity` contains the dedicated OpenSSH private key for the trial account.
+  Use an identity compatible with noninteractive public-key authentication.
+- `known_hosts` contains one LF-terminated line of the form
+  `soulkiller-placement ssh-ed25519 <base64-public-key>` with no comment.
+  Verify the server's fingerprint through a separate trusted channel before
+  putting its public key here.
+
+Use a server-side restricted key with a forced command. Have that command
+accept only the literal `SSH_ORIGINAL_COMMAND` value
+`soulkiller-placement-worker-v1` and invoke the reviewed one-shot worker
+container with stdin attached, the model mounted read-only and the offline
+resource limits above. Send only the worker's response on stdout. Keep the
+launcher and key provisioning in the approved operator setup. Verify long
+session cleanup and worker-container removal before the paired measurements.
+[OpenSSH server key options](https://man.openbsd.org/sshd#AUTHORIZED_KEYS_FILE_FORMAT)
+
+Prepare the saved synthetic run in the offline container as usual. From the
+connected client devcontainer, use the same run ID for the pinned conflict case.
+
+~~~sh
+export PYTHONPATH="$PWD/experiments/text-pdf/src"
+python -m soulkiller_text ask --run-id inez-local-001 --profile inez \
+  --question "De quelle couleur est ta lampe ?" --evidence-query lampe \
+  --language fr --remote-ssh
+~~~
+
+The client prints bounded worker metrics on stderr and resolves validated
+citation IDs against the saved evidence. The no-match case makes zero SSH
+connections. A failed connection emits a fixed category, including when
+authentication or host-key verification fails. Client credentials are copied
+to a private container temporary directory for the lifetime of the subprocess.
+The existing Python editor settings, pre-commit secret scan and CI gates
+cover the added Python. The OpenSSH pin is checked in the devcontainer and
+the application tests require no configured endpoint or model.

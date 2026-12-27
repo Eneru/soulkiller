@@ -51,7 +51,7 @@ pip-audit package advisories are not a complete OS/interpreter/vendored-code aud
 | [coverage](https://pypi.org/project/coverage/7.16.2/) | 7.16.2 | Apache-2.0 |
 | [cyclonedx-python-lib](https://pypi.org/project/cyclonedx-python-lib/11.12.0/) | 11.12.0 | Apache Software License |
 | [defusedxml](https://pypi.org/project/defusedxml/0.7.1/) | 0.7.1 | Python Software Foundation License |
-| [filelock](https://pypi.org/project/filelock/4.2.1/) | 4.2.1 | MIT |
+| [filelock](https://pypi.org/project/filelock/4.3.0/) | 4.3.0 | MIT |
 | [idna](https://pypi.org/project/idna/3.20/) | 3.20 | BSD-3-Clause |
 | [iniconfig](https://pypi.org/project/iniconfig/2.3.0/) | 2.3.0 | MIT |
 | [librt](https://pypi.org/project/librt/0.16.0/) | 0.16.0 | MIT |
@@ -73,7 +73,7 @@ pip-audit package advisories are not a complete OS/interpreter/vendored-code aud
 | [py-serializable](https://pypi.org/project/py-serializable/2.1.0/) | 2.1.0 | Apache Software License |
 | [Pygments](https://pypi.org/project/Pygments/2.21.0/) | 2.21.0 | BSD-2-Clause |
 | [pyparsing](https://pypi.org/project/pyparsing/3.3.3/) | 3.3.3 | MIT |
-| [pypdf](https://pypi.org/project/pypdf/6.21.4/) | 6.21.4 | BSD-3-Clause |
+| [pypdf](https://pypi.org/project/pypdf/7.2.0/) | 7.2.0 | BSD-3-Clause |
 | [pytest](https://pypi.org/project/pytest/9.1.1/) | 9.1.1 | MIT |
 | [PyYAML](https://pypi.org/project/PyYAML/6.0.3/) | 6.0.3 | MIT License |
 | [requests](https://pypi.org/project/requests/2.34.2/) | 2.34.2 | Apache Software License |
@@ -146,3 +146,11 @@ pypdf 6.21.4. No advisory was suppressed. See official metadata for
 [certifi](https://pypi.org/pypi/certifi/2026.10.18/json),
 [filelock](https://pypi.org/pypi/filelock/4.2.1/json) and
 [pypdf](https://pypi.org/pypi/pypdf/6.21.4/json).
+
+### SSH placement audit refresh
+
+The SSH placement change refreshes the hash-locked filelock and pypdf wheels
+to 4.3.0 and 7.2.0. The Python advisory check identified disclosures in both
+previous pins.
+[Filelock wheel metadata](https://pypi.org/pypi/filelock/4.3.0/json)
+and [pypdf wheel metadata](https://pypi.org/pypi/pypdf/7.2.0/json).

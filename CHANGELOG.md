@@ -43,7 +43,15 @@ No version has been released yet.
   image interpreter/tool paths, Ruff/strict mypy diagnostics, source navigation and
   pytest discovery; require future component additions to evolve the devcontainer.
 
+### Security
+
+- Refresh hash-locked pypdf and filelock wheels and the ESLint dependency
+  overrides following the dependency audits.
+
 ### Added
+
+- Add an explicit SSH client for the synthetic Qwen3-4B placement trial with
+  local citations, pinned host keys and bounded responses.
 
 - Add a one-shot worker for the pinned offline Qwen3-4B runtime and report
   generation, startup, token counts and cgroup memory peak in its response.
