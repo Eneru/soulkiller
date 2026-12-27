@@ -22,11 +22,13 @@
 
 - [x] Add an authenticated SSH client for the one-shot worker.
 - [x] Validate client failures and verify host-key rejection with a throwaway local SSH server.
+- [x] Run a real Qwen3-4B request over SSH between two containers on one machine and check the local citations.
+- [x] Verify that the worker and its model process exit after a forced SSH disconnect in the same-host test.
 - [ ] Verify worker-container cleanup on a forced disconnect in the approved deployment.
 - [x] Rebuild the devcontainer, verify its dependency pins and run the canonical and offline checks locally.
 - [ ] Verify hosted CI on the SSH client PR.
 
-## Separate live trial after private approval
+## Paired performance trial after approval and availability of a second physical machine
 
 - [ ] Review the actual endpoint, access, resource profile, data boundary, retention and zero paid-service budget privately.
 - [ ] Run the bounded same-model comparison and report measured results and limitations.

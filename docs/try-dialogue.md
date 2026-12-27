@@ -76,7 +76,9 @@ five-second deadline. For an approved endpoint, the
 [SSH trial setup](../openspec/changes/plan-inference-placement-trial/design.md#ssh-client-configuration)
 documents the remote command and its local evidence requirements.
 The separate [real worker smoke test](../openspec/changes/plan-inference-placement-trial/design.md#local-worker-smoke-test)
-records an actual Qwen3-4B generation over local pipes.
+records an actual Qwen3-4B generation over local pipes. The
+[real SSH smoke test](../openspec/changes/plan-inference-placement-trial/design.md#real-ssh-smoke-test-on-one-machine)
+records citation resolution and process cleanup across two containers on one host.
 
 ## 4. Compare citation formats with Qwen3-1.7B
 

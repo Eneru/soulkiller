@@ -150,3 +150,30 @@ to a private container temporary directory for the lifetime of the subprocess.
 The existing Python editor settings, pre-commit secret scan and CI gates
 cover the added Python. The OpenSSH pin is checked in the devcontainer and
 the application tests require no configured endpoint or model.
+
+## Real SSH smoke test on one machine
+
+The maintainer approved a functional trial with two Docker containers on one
+physical machine. The client used the merged placement CLI and an existing
+saved synthetic Inez run. The server used a temporary OpenSSH listener and a
+forced command for the pinned Qwen3-4B Q4_K_M worker. The command started
+inference in a loopback-only Linux network namespace and dropped privileges
+before loading the model. The server container used two CPUs, a 4 GiB memory
+limit and zero swap. The corpus and citation resolution stayed in the client.
+
+- **Completed request.** The French lamp-conflict question returned status
+  `conflict`. Qwen described two conflicting accounts of the colour of one
+  lamp. The client resolved `[S1]` and `[S2]` to the saved excerpts on pages
+  1 and 2 of the local synthetic PDF.
+- **Interrupted request.** On a second invocation, the test terminated the
+  client SSH process after observing the worker and its `llama-server` child.
+  The CLI exited with `placement_ssh_failed` and produced no answer. The first
+  cleanup check, 8.7 seconds after the cutoff, found both processes gone.
+  Both test containers were stopped after verification.
+
+The 8.7 seconds is an upper bound based on the cleanup observation. It is
+independent of the exact exit time or cause. The SSH daemon and the isolated
+inference process shared the server container for this test. Cleanup of a
+separate worker container in the eventual deployment remains an outstanding
+check. The paired performance comparison is deferred until a second physical
+machine is available.
