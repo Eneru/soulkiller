@@ -93,7 +93,7 @@ native Windows performance or the 8/16 GiB CPU-only reference profiles.
 
 ## Internal PDF adapter
 
-Base pypdf 6.21.4 is image-installed with its verified wheel hash and no extras.
+Base pypdf 7.2.0 is image-installed with its verified wheel hash and no extras.
 The internal native_pdf module returns immutable one-based page records, source
 revision hashes and explicit outcomes. It runs only against tiny trusted synthetic
 fixtures through its internal seam and under the supervised byte worker.

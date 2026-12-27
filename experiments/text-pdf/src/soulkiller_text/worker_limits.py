@@ -1,6 +1,6 @@
 """Validated, immutable resource guards for the trusted TXT worker."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 
 from .worker_constants import (
@@ -34,3 +34,11 @@ class WorkerLimits:
             raise ValueError("invalid_memory_limit")
         if type(self.output_bytes) is not int or not 0 < self.output_bytes <= MAX_OUTPUT_BYTES:
             raise ValueError("invalid_output_limit")
+
+
+@dataclass(frozen=True)
+class PlacementTransportLimits:
+    """Fixed SSH limits; extraction retains its separate sixty-second ceiling."""
+
+    wall_seconds: float = field(default=180.0, init=False)
+    output_bytes: int = field(default=64 * 1024, init=False)

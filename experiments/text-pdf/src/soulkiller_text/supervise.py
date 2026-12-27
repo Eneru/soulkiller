@@ -13,7 +13,7 @@ from .worker_cleanup_error import WorkerCleanupError
 from .worker_completion import classify_completion
 from .worker_completion_type import CompletionClassifier
 from .worker_constants import CLEANUP_SECONDS, UNSUPPORTED_EXIT
-from .worker_limits import WorkerLimits
+from .worker_limits import PlacementTransportLimits, WorkerLimits
 from .worker_outcome import WorkerOutcome
 from .worker_pipes import capture_pipes
 from .worker_result import WorkerResult
@@ -81,7 +81,7 @@ def _complete_result[T](
 def _capture_result[T](
     process: subprocess.Popen[bytes],
     source: bytes,
-    limits: WorkerLimits,
+    limits: WorkerLimits | PlacementTransportLimits,
     deadline: float,
     source_sha256: str,
     completion_classifier: CompletionClassifier[T],
@@ -110,14 +110,16 @@ def _capture_result[T](
 
 
 @overload
-def run_command(command: tuple[str, ...], source: bytes, limits: WorkerLimits) -> WorkerResult: ...
+def run_command(
+    command: tuple[str, ...], source: bytes, limits: WorkerLimits | PlacementTransportLimits
+) -> WorkerResult: ...
 
 
 @overload
 def run_command(
     command: tuple[str, ...],
     source: bytes,
-    limits: WorkerLimits,
+    limits: WorkerLimits | PlacementTransportLimits,
     *,
     output_observer: Callable[[int], None] | None,
 ) -> WorkerResult: ...
@@ -127,7 +129,7 @@ def run_command(
 def run_command[T](
     command: tuple[str, ...],
     source: bytes,
-    limits: WorkerLimits,
+    limits: WorkerLimits | PlacementTransportLimits,
     completion_classifier: CompletionClassifier[T],
 ) -> T: ...
 
@@ -136,7 +138,7 @@ def run_command[T](
 def run_command[T](
     command: tuple[str, ...],
     source: bytes,
-    limits: WorkerLimits,
+    limits: WorkerLimits | PlacementTransportLimits,
     completion_classifier: CompletionClassifier[T],
     *,
     output_observer: Callable[[int], None] | None,
@@ -146,14 +148,14 @@ def run_command[T](
 def run_command[T](
     command: tuple[str, ...],
     source: bytes,
-    limits: WorkerLimits,
+    limits: WorkerLimits | PlacementTransportLimits,
     completion_classifier: CompletionClassifier[T | WorkerResult] = (classify_completion),
     *,
     output_observer: Callable[[int], None] | None = None,
 ) -> T | WorkerResult:
     """Own the reviewed process lifecycle and delegate format-specific completion."""
     validate_source(source)
-    if type(limits) is not WorkerLimits:
+    if type(limits) not in (WorkerLimits, PlacementTransportLimits):
         raise ValueError("invalid_worker_limits")
     source_hash = sha256(source).hexdigest()
     if not hasattr(os, "waitid") or not hasattr(os, "WNOWAIT"):

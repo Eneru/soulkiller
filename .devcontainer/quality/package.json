@@ -9,6 +9,7 @@
     "eslint-plugin-security": "4.2.0"
   },
   "overrides": {
-    "minimatch": "11.0.1"
+    "minimatch": "11.0.28",
+    "cross-spawn": "7.1.1"
   }
 }

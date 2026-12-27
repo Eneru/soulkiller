@@ -139,7 +139,7 @@ for this initial setup.
 | ESLint / security rules | 10.12.0 / eslint-plugin-security 4.2.0, locked dependencies |
 | Bash coverage | kcov 43, source archive verified with SHA-256 |
 | Experimental Python | CPython 3.13.16, verified source; isolated quality-tools venv |
-| Experimental native PDF | Base pypdf 6.21.4, hash-locked wheel; no extras |
+| Experimental native PDF | Base pypdf 7.2.0, hash-locked wheel; no extras |
 
 The [.devcontainer configuration](.devcontainer/devcontainer.json) is the source
 of truth. The [Dockerfile](.devcontainer/Dockerfile) pins direct packages; the

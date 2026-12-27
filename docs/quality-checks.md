@@ -189,3 +189,10 @@ Current upstream ESLint/config-array still declare the affected major range.
 This crosses the transitive declared range: validate actual lint and tooling
 behavior with the rebuilt image, and remove the override when upstream accepts
 a patched dependency. No finding is ignored or scanner disabled.
+
+The SSH placement change refreshes the quality-tools overrides to minimatch
+11.0.28 and cross-spawn 7.1.1. These pins address advisories in the existing
+ESLint dependency tree. Verify the audit and run the canonical lint checks
+after rebuilding the image.
+[Minimatch advisory](https://github.com/advisories/GHSA-cf2h-pxjq-68xw)
+and [cross-spawn advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
