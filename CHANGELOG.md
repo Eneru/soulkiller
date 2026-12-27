@@ -8,6 +8,9 @@ No version has been released yet.
 
 ### Changed
 
+- Record the real Qwen3-4B SSH smoke test, including citation resolution and
+  worker cleanup after disconnect.
+
 - Stabilize the publisher's frozen-index race regression when Git rewrites
   index metadata without changing staged content.
 
