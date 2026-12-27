@@ -1,6 +1,6 @@
 """Read-only literal search over already validated saved extraction evidence."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import islice
 
 from .corpus_fixture import CorpusFixture
@@ -71,43 +71,62 @@ def _coverage(
     )
 
 
-def _unit_matches(
-    specification: CorpusFixture | PdfCorpusFixture, page: int | None, text: str, query: str
-) -> Iterator[SourceMatch]:
-    """Enumerate non-overlapping literal spans and clipped context without altering code points."""
+def _literal_spans(text: str, query: str) -> Iterator[tuple[int, int]]:
+    """Find non-overlapping exact occurrences in source order."""
     cursor = 0
     while (start := text.find(query, cursor)) >= 0:
-        end = start + len(query)
-        excerpt_start = max(0, start - CONTEXT_CODE_POINTS)
-        excerpt_end = min(len(text), end + CONTEXT_CODE_POINTS)
-        yield SourceMatch(
-            fixture_id=specification.fixture_id,
-            path=specification.path,
-            source_sha256=specification.sha256,
-            format=specification.format,
-            language=specification.language,
-            author_label=specification.author_label,
-            subject_label=specification.subject_label,
-            page_number=page,
-            match_start=start,
-            match_end=end,
-            excerpt_start=excerpt_start,
-            excerpt_end=excerpt_end,
-            quote=text[start:end],
-            excerpt=text[excerpt_start:excerpt_end],
-        )
-        cursor = end
+        cursor = start + len(query)
+        yield start, cursor
 
 
 def _matches(
     specifications: tuple[CorpusFixture | PdfCorpusFixture, ...],
     rows: tuple[FixtureRun | None, ...],
-    query: str,
+    spans: Callable[[str], Iterator[tuple[int, int]]],
 ) -> Iterator[SourceMatch]:
-    """Preserve manifest/page/start order; reference annotations never participate in matching."""
+    """Build identical source references for literal and automatic selections."""
     for specification, row in zip(specifications, rows, strict=True):
         for page, text in _units(row):
-            yield from _unit_matches(specification, page, text, query)
+            for start, end in spans(text):
+                excerpt_start = max(0, start - CONTEXT_CODE_POINTS)
+                excerpt_end = min(len(text), end + CONTEXT_CODE_POINTS)
+                yield SourceMatch(
+                    fixture_id=specification.fixture_id,
+                    path=specification.path,
+                    source_sha256=specification.sha256,
+                    format=specification.format,
+                    language=specification.language,
+                    author_label=specification.author_label,
+                    subject_label=specification.subject_label,
+                    page_number=page,
+                    match_start=start,
+                    match_end=end,
+                    excerpt_start=excerpt_start,
+                    excerpt_end=excerpt_end,
+                    quote=text[start:end],
+                    excerpt=text[excerpt_start:excerpt_end],
+                )
+
+
+def collect_evidence(
+    status: RunStatus | None,
+    specifications: tuple[CorpusFixture | PdfCorpusFixture, ...],
+    rows: tuple[FixtureRun | None, ...],
+    query: str,
+    limit: int,
+    spans: Callable[[str], Iterator[tuple[int, int]]],
+) -> SearchReport:
+    """Collect bounded matches from a validated selector with unchanged coverage accounting."""
+    coverage = tuple(_coverage(spec, row) for spec, row in zip(specifications, rows, strict=True))
+    found = tuple(islice(_matches(specifications, rows, spans), limit + 1))
+    return SearchReport(
+        status="incomplete" if status is None else status.value,
+        query=query,
+        limit=limit,
+        matches=found[:limit],
+        more_matches=len(found) > limit,
+        coverage=coverage,
+    )
 
 
 def search_evidence(
@@ -124,13 +143,9 @@ def search_evidence(
     containers, owns integrity/type validation. No source I/O or writes occur.
     """
     validate_search(query, limit)
-    coverage = tuple(_coverage(spec, row) for spec, row in zip(specifications, rows, strict=True))
-    found = tuple(islice(_matches(specifications, rows, query), limit + 1))
-    return SearchReport(
-        status="incomplete" if status is None else status.value,
-        query=query,
-        limit=limit,
-        matches=found[:limit],
-        more_matches=len(found) > limit,
-        coverage=coverage,
-    )
+
+    def spans(text: str) -> Iterator[tuple[int, int]]:
+        """Select literal matches using the validated operator expression."""
+        return _literal_spans(text, query)
+
+    return collect_evidence(status, specifications, rows, query, limit, spans)
