@@ -46,3 +46,29 @@ Verify the journey using synthetic turns, a fresh process for restart and a
 recording local answer backend. Use independent workspaces in tests. Treat
 storage and validation errors as failures rather than reporting a successful
 save or deletion.
+
+## Real local model smoke test
+
+Run the Corin and Mara example from the [dialogue guide](../../../docs/try-dialogue.md#recall-and-forget-a-statement)
+with `--local-model-4b` in place of the scripted backend. Use a fresh
+synthetic turn ID, the pinned Qwen3-4B model, newly extracted Inez evidence
+and separate CLI processes. This trial ran in the offline 4 GiB, zero-swap,
+two-CPU devcontainer. The model was mounted read-only and the trial
+transcript lived in container-local storage.
+
+- Before deletion, Qwen answered “Corin moved to Lyon. [S1]”. The citation
+  resolved to Corin's verbatim statement “I moved to Lyon” and the
+  original conversation turn. The wording stated the move directly.
+  It lacked the explicit reported-speech qualification “Corin told me”.
+- After forgetting and replaying the exact turn, the replay receipt showed
+  `active: false`, the manager could still inspect the original turn, and
+  Mara's repeated question returned `uncertain` with `not_called` and no
+  citations or sources.
+- One repeat with a temporary, stronger reported-speech instruction returned
+  identical prose and the same recall/deletion outcomes. The published prompt
+  retains its existing wording. Reliable attribution in generated prose
+  remains a follow-up beyond citation resolution.
+
+These are two runs of one synthetic case. This trial evaluates local recall,
+source resolution and abstention after deletion. The paired placement
+benchmark remains pending.

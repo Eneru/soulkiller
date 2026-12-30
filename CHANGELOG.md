@@ -8,6 +8,8 @@ No version has been released yet.
 
 ### Changed
 
+- Record the real offline Qwen3-4B memory recall and replay smoke test.
+
 - Record the real Qwen3-4B SSH smoke test, including citation resolution and
   worker cleanup after disconnect.
 
