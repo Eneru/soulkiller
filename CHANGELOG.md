@@ -53,8 +53,8 @@ No version has been released yet.
 
 ### Added
 
-- Propose automatic passage selection for local Inez questions without a
-  manual evidence expression.
+- Allow local Inez questions to select saved passages automatically when the
+  operator omits the evidence expression.
 
 - Add an explicit SSH client for the synthetic Qwen3-4B placement trial with
   local citations, pinned host keys and bounded responses.

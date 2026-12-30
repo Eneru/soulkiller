@@ -45,6 +45,24 @@ colours and citations, ask `De quelle couleur est ta lampe ?` with `lampe`,
 `--language fr` and `--demo-case conflict`. The evidence expression is literal
 and case-sensitive.
 
+### Ask without an evidence expression
+
+Use the same saved run and omit `--evidence-query` to let the local dialogue
+command select passages from the question.
+
+~~~sh
+python -m soulkiller_text ask --run-id inez-local-001 --profile inez \
+  --question "De quelle couleur est ta lampe ?" --language fr --demo-case conflict
+~~~
+
+Expect citations to the two lamp descriptions. The demo supplies fixed answer
+text while exercising the same selection and citation checks as a local model.
+An out-of-corpus question such as `What is your date of birth?` with
+`--language en --demo-case uncertain` returns uncertainty and reports
+`Backend: not_called`. Automatic selection uses a small bilingual vocabulary
+and literal terms from the question. Use an explicit `--evidence-query` when you
+want exact search control. The placement modes require it.
+
 ## 3. Try the placement simulation
 
 In the same offline devcontainer, send the approved conflict case to a

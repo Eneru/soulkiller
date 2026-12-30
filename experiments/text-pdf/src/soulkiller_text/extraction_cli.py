@@ -35,7 +35,7 @@ def _ask_arguments(child: argparse.ArgumentParser) -> None:
     """Expose the approved fixed profile and explicit backend choice."""
     child.add_argument("--profile", choices=(PERSONA_ID,), required=True)
     child.add_argument("--question", required=True)
-    child.add_argument("--evidence-query", required=True)
+    child.add_argument("--evidence-query", help="Use an explicit literal evidence expression.")
     child.add_argument("--language", choices=("fr", "en"), required=True)
     backend = child.add_mutually_exclusive_group(required=True)
     backend.add_argument(
@@ -87,6 +87,8 @@ def _arguments(arguments: list[str] | None) -> argparse.Namespace:
     if args.corpus is None:
         args.corpus = DIALOGUE_CORPUS if args.command == "ask" else DEFAULT_CORPUS
     if args.command == "ask":
+        if args.evidence_query is None and (args.remote_ssh or args.simulate_remote):
+            parser.error("--evidence-query is required for placement trial modes")
         try:
             validate_question(args.profile, args.question, args.evidence_query, args.language)
         except ValueError as error:

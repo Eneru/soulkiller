@@ -7,6 +7,7 @@ from typing import cast
 
 from .answer_response import accept_completion, citation_ids
 from .answer_result import AnswerResult
+from .automatic_evidence import automatic_evidence
 from .dialogue_constants import (
     MAX_QUESTION_CODE_POINTS,
     NO_BACKEND,
@@ -29,13 +30,14 @@ Model = Callable[[Messages], ModelCompletion]
 StructuredModel = Callable[[Messages, tuple[str, ...]], ModelCompletion]
 
 
-def validate_question(profile: str, question: str, query: str, language: str) -> None:
+def validate_question(profile: str, question: str, query: str | None, language: str) -> None:
     """Check the fixed profile and bounded question/query before opening saved evidence."""
     if profile != PERSONA_ID or language not in ("fr", "en"):
         raise DialogueError("unsupported_dialogue_profile")
     if not question.strip() or len(question) > MAX_QUESTION_CODE_POINTS:
         raise DialogueError("invalid_question")
-    validate_search(query, DEFAULT_SEARCH_LIMIT)
+    if query is not None:
+        validate_search(query, DEFAULT_SEARCH_LIMIT)
 
 
 def _eligible(rows: tuple[FixtureRun | None, ...]) -> tuple[FixtureRun, ...]:
@@ -106,7 +108,7 @@ def ask_saved(
     run_id: str,
     profile: str,
     question: str,
-    query: str,
+    query: str | None,
     language: str,
     model: Model | None,
     *,
@@ -121,7 +123,12 @@ def ask_saved(
     if status is not RunStatus.COMPLETE:
         raise DialogueError("incomplete_persona_run")
     selected = _eligible(rows)
-    report = search_evidence(status, tuple(row.specification for row in selected), selected, query)
+    if query is None:
+        report = automatic_evidence(status, selected, question)
+    else:
+        report = search_evidence(
+            status, tuple(row.specification for row in selected), selected, query
+        )
     if report.more_matches:
         raise DialogueError("truncated_persona_evidence")
     if on_evidence is not None:
