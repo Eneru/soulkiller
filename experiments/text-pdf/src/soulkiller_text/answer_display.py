@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict
 
 from .answer_result import AnswerResult
+from .conversation_reference import ConversationReference
 from .dialogue_constants import DEMO_BACKEND, NO_BACKEND
 from .extraction_display import safe_display
 from .placement_protocol import SIMULATED_BACKEND
@@ -31,6 +32,15 @@ def render_answer(result: AnswerResult, *, as_json: bool) -> str:
         lines.insert(1, "Generated local trial response. Inspect the cited source excerpts.")
     for index, source in enumerate(result.sources, start=1):
         if f"S{index}" not in result.citations:
+            continue
+        if isinstance(source, ConversationReference):
+            lines.extend(
+                [
+                    f"[S{index}] Conversation {source.persona}, turn {source.turn_id}",
+                    f"Speaker: {source.speaker}",
+                    source.statement,
+                ]
+            )
             continue
         page = "TXT" if source.page_number is None else f"PDF page {source.page_number}"
         lines.extend(

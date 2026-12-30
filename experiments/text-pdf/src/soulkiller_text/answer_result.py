@@ -2,7 +2,10 @@
 
 from dataclasses import dataclass
 
+from .conversation_reference import ConversationReference
 from .source_match import SourceMatch
+
+type AnswerSource = SourceMatch | ConversationReference
 
 
 @dataclass(frozen=True)
@@ -12,5 +15,5 @@ class AnswerResult:
     status: str
     text: str
     citations: tuple[str, ...]
-    sources: tuple[SourceMatch, ...]
+    sources: tuple[AnswerSource, ...]
     backend: str

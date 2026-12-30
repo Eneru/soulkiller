@@ -6,6 +6,8 @@ from functools import partial
 from pathlib import Path
 
 from .answer_display import render_answer
+from .conversation_cli import memory_arguments, memory_text
+from .conversation_memory import validate_label
 from .corpus_error import CorpusError
 from .corpus_fixture import CorpusFixture
 from .dialogue import Model, StructuredModel, ask_saved, validate_question
@@ -35,6 +37,7 @@ def _ask_arguments(child: argparse.ArgumentParser) -> None:
     """Expose the approved fixed profile and explicit backend choice."""
     child.add_argument("--profile", choices=(PERSONA_ID,), required=True)
     child.add_argument("--question", required=True)
+    child.add_argument("--speaker", help="Interlocutor label for local conversation recall.")
     child.add_argument("--evidence-query", help="Use an explicit literal evidence expression.")
     child.add_argument("--language", choices=("fr", "en"), required=True)
     backend = child.add_mutually_exclusive_group(required=True)
@@ -83,13 +86,22 @@ def _arguments(arguments: list[str] | None) -> argparse.Namespace:
             child.add_argument("--limit", type=int, default=DEFAULT_SEARCH_LIMIT)
         if command == "ask":
             _ask_arguments(child)
+    memory_arguments(commands.add_parser("memory", help="Manage local conversational statements."))
     args = parser.parse_args(arguments)
+    if args.command == "memory":
+        return args
     if args.corpus is None:
         args.corpus = DIALOGUE_CORPUS if args.command == "ask" else DEFAULT_CORPUS
     if args.command == "ask":
         if args.evidence_query is None and (args.remote_ssh or args.simulate_remote):
             parser.error("--evidence-query is required for placement trial modes")
+        if args.speaker is not None and (
+            args.remote_ssh or args.simulate_remote or args.evidence_query is not None
+        ):
+            parser.error("--speaker requires local automatic evidence selection")
         try:
+            if args.speaker is not None:
+                validate_label(args.speaker)
             validate_question(args.profile, args.question, args.evidence_query, args.language)
         except ValueError as error:
             parser.error(str(error))
@@ -156,6 +168,7 @@ def _ask_text(args: argparse.Namespace) -> str:
         model,
         structured_model=structured,
         on_evidence=_announce_evidence,
+        include_memory=args.speaker is not None,
     )
     return render_answer(result, as_json=args.json)
 
@@ -164,6 +177,9 @@ def main(arguments: list[str] | None = None) -> int:
     """Run the selected operation with safe failures and no raw source/path diagnostics."""
     args = _arguments(arguments)
     try:
+        if args.command == "memory":
+            print(memory_text(Path.cwd(), args))
+            return SUCCESS
         if args.command == "ask":
             print(_ask_text(args))
             return SUCCESS
@@ -186,7 +202,7 @@ def main(arguments: list[str] | None = None) -> int:
             category = (
                 "Offline container required: launch with --network none --memory 3g --cpus 2."
             )
-        label = "Dialogue" if args.command == "ask" else "Extraction"
+        label = {"ask": "Dialogue", "memory": "Memory"}.get(args.command, "Extraction")
         if isinstance(error, DialogueError) and error.detail is not None:
             print(f"Citation check: {error.detail}.", file=sys.stderr)
         print(f"{label} failed: {category}", file=sys.stderr)

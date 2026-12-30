@@ -3,7 +3,7 @@
 Start with the scripted walkthrough to verify that the dialogue command resolves
 citations to exact saved passages. The placement simulation sends the synthetic
 prompt to a separate worker process. The optional Qwen3 comparison runs the
-pinned models offline. The command saves no conversation or persona memory.
+pinned models offline. The local memory walkthrough uses explicit statement input.
 
 ## 1. Prepare the saved evidence
 
@@ -62,6 +62,33 @@ An out-of-corpus question such as `What is your date of birth?` with
 `Backend: not_called`. Automatic selection uses a small bilingual vocabulary
 and literal terms from the question. Use an explicit `--evidence-query` when you
 want exact search control. The placement modes require it.
+
+### Recall and forget a statement
+
+Use a fresh synthetic turn ID and the saved evidence run from step 1.
+Each command starts a new process. Corin submits the statement, then Mara
+asks about it from the same Inez persona.
+
+~~~sh
+python -m soulkiller_text memory say --profile inez --turn-id demo-move-001 \
+  --speaker Corin --text "I moved to Lyon."
+python -m soulkiller_text ask --run-id inez-local-001 --profile inez --speaker Mara \
+  --question "Where did Corin move?" --language en --demo-case corin-move
+~~~
+
+The scripted answer attributes the move to Corin and cites the conversation
+turn. Resolve the citation with `memory show`, then forget the memory.
+
+~~~sh
+python -m soulkiller_text memory show --profile inez --turn-id demo-move-001
+python -m soulkiller_text memory forget --profile inez --turn-id demo-move-001
+~~~
+
+Repeating the exact `memory say` command returns `"active": false`.
+Repeating the question reports `Backend: not_called`. The original turn
+remains visible via `memory show`. Speaker labels are attribution in this
+local experiment. The saved statements and suppression markers live inside
+the ignored workspace directory. Use synthetic text for these experiments.
 
 ## 3. Try the placement simulation
 
