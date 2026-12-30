@@ -89,6 +89,8 @@ Repeating the question reports `Backend: not_called`. The original turn
 remains visible via `memory show`. Speaker labels are attribution in this
 local experiment. The saved statements and suppression markers live inside
 the ignored workspace directory. Use synthetic text for these experiments.
+The [real model smoke test](../openspec/changes/plan-local-conversation-memory/design.md#real-local-model-smoke-test)
+records the same journey with local Qwen3-4B and its wording limitation.
 
 ## 3. Try the placement simulation
 
