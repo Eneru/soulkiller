@@ -135,7 +135,7 @@ def ask_saved(
     on_evidence: Callable[[SearchReport], None] | None = None,
     include_memory: bool = False,
 ) -> AnswerResult:
-    """Validate saved evidence, scope sources and invoke at most one explicit collaborator."""
+    """Scope saved evidence and validate one model reply before rendering it."""
     if (model is None) == (structured_model is None):
         raise DialogueError("one_dialogue_model_required")
     validate_question(profile, question, query, language)
@@ -170,4 +170,4 @@ def ask_saved(
         completion = structured_model(messages, citation_ids(len(sources)))
     else:
         completion = cast(Model, model)(messages)
-    return accept_completion(completion, sources, structured=structured)
+    return accept_completion(completion, sources, structured=structured, language=language)
