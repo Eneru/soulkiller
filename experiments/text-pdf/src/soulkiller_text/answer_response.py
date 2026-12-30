@@ -3,9 +3,11 @@
 import re
 
 from .answer_result import AnswerResult, AnswerSource
+from .conversation_reference import ConversationReference
 from .dialogue_constants import MAX_ANSWER_CODE_POINTS, MAX_COMPLETION_BYTES
 from .dialogue_error import DialogueError
 from .model_completion import ModelCompletion
+from .reported_answer import render_reported_answer
 from .saved_json import decode_saved
 
 INLINE_MARKER = re.compile(r"\[(S[^\]\r\n]*)\]")
@@ -67,13 +69,21 @@ def _citation_issue(
 
 
 def accept_completion(
-    completion: ModelCompletion, sources: tuple[AnswerSource, ...], *, structured: bool = False
+    completion: ModelCompletion,
+    sources: tuple[AnswerSource, ...],
+    *,
+    structured: bool = False,
+    language: str = "en",
 ) -> AnswerResult:
-    """Validate references against supplied passages before rendering structured markers."""
+    """Reject invalid citations before rendering model prose or attributed saved evidence."""
     status, text, ids = _response_fields(completion)
-    issue = _citation_issue(status, text, ids, citation_ids(len(sources)), structured=structured)
+    allowed = citation_ids(len(sources))
+    issue = _citation_issue(status, text, ids, allowed, structured=structured)
     if issue is not None:
         raise DialogueError("invalid_model_citations", detail=issue)
-    if structured and ids:
+    if any(isinstance(source, ConversationReference) for source in sources):
+        evidence = dict(zip(allowed, sources, strict=True))
+        text = render_reported_answer(status, tuple(ids), evidence, language)
+    elif structured and ids:
         text = " ".join((text.rstrip(), *(f"[{citation}]" for citation in ids)))
     return AnswerResult(status, text, tuple(ids), sources, completion.backend)

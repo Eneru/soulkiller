@@ -76,8 +76,11 @@ python -m soulkiller_text ask --run-id inez-local-001 --profile inez --speaker M
   --question "Where did Corin move?" --language en --demo-case corin-move
 ~~~
 
-The scripted answer attributes the move to Corin and cites the conversation
-turn. Resolve the citation with `memory show`, then forget the memory.
+Expect `Corin said: “I moved to Lyon.” [S1]` in the response text.
+When retrieved evidence includes a memory, the application builds the answer
+from the cited saved evidence. It quotes each cited statement with its speaker
+and presents cited document excerpts separately. A reported disagreement stays
+open. Resolve the conversation citation with `memory show`, then forget the memory.
 
 ~~~sh
 python -m soulkiller_text memory show --profile inez --turn-id demo-move-001
@@ -89,8 +92,8 @@ Repeating the question reports `Backend: not_called`. The original turn
 remains visible via `memory show`. Speaker labels are attribution in this
 local experiment. The saved statements and suppression markers live inside
 the ignored workspace directory. Use synthetic text for these experiments.
-The [real model smoke test](../openspec/changes/plan-local-conversation-memory/design.md#real-local-model-smoke-test)
-records the same journey with local Qwen3-4B and its wording limitation.
+The [offline attribution check](../openspec/changes/plan-memory-attribution/design.md#verification)
+records the attributed answer from a real Qwen3-4B run.
 
 ## 3. Try the placement simulation
 

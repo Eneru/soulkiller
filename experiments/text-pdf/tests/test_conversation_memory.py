@@ -66,7 +66,7 @@ def test_recall_after_restart_resolves_corin_statement(tmp_path: Path) -> None:
     report = _process(tmp_path, [*ASK, "--demo-case", "corin-move"])
 
     assert report["status"] == "answer"
-    assert report["text"] == "Corin told me he moved to Lyon. [S1]"
+    assert report["text"] == "Corin said: “I moved to Lyon.” [S1]"
     assert report["sources"] == [
         {
             "persona": "inez",
@@ -164,7 +164,7 @@ def test_generated_claim_and_question_never_enter_memory(
         return_value=completion(
             {
                 "status": "answer",
-                "text": "Corin told me he moved to Mars.",
+                "text": "Corin moved to Mars.",
                 "citations": ["S1"],
             }
         )
@@ -186,5 +186,105 @@ def test_generated_claim_and_question_never_enter_memory(
             "text": "I moved to Lyon.",
         }
     ]
-    assert "Mars" in capsys.readouterr().out
+    report = json.loads(capsys.readouterr().out)
+    assert report["text"] == "Corin said: “I moved to Lyon.” [S1]"
     assert active_memories(tmp_path, "inez") == before
+
+
+def test_document_and_memory_remain_separate_in_terminal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Present disagreeing local evidence in French without adopting the backend's verdict."""
+    saved_dialogue(tmp_path)
+    say(tmp_path, "inez", "lamp-001", "Corin", "La lampe bleue est fictive.")
+    backend = Mock(
+        return_value=completion(
+            {"status": "conflict", "text": "The PDF is probably right.", "citations": ["S1", "S2"]}
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(extraction_cli, "local_completion", backend)
+
+    status = extraction_cli.main(
+        [
+            "ask",
+            "--run-id",
+            "example",
+            "--profile",
+            "inez",
+            "--speaker",
+            "Mara",
+            "--question",
+            "La lampe bleue ?",
+            "--language",
+            "fr",
+            "--local-model-4b",
+        ]
+    )
+
+    assert status == 0
+    output = capsys.readouterr().out
+    assert "Answer status: conflict" in output
+    assert (
+        "Response text:\nLes sources se contredisent.\n"
+        "Document: “Je garde une lampe bleue.” [S1]\n"
+        "Corin a dit: “La lampe bleue est fictive.” [S2]\n"
+    ) in output
+    assert "probably right" not in output
+    assert "[S2] Conversation inez, turn lamp-001" in output
+
+
+def test_invalid_memory_citation_displays_no_answer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Reject an invented citation before exposing text from the saved turn."""
+    saved_dialogue(tmp_path)
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    backend = Mock(
+        return_value=completion(
+            {"status": "answer", "text": "Corin moved to Lyon.", "citations": ["S2"]}
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(extraction_cli, "local_completion", backend)
+
+    status = extraction_cli.main([*ASK, "--local-model-4b"])
+
+    assert status != 0
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert "invalid_model_citations" in captured.err
+    assert "I moved to Lyon" not in captured.err
+
+
+def test_uncited_memory_cannot_be_repeated_in_an_abstention(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Keep uncertainty visible without retaining uncited model prose about a retrieved turn."""
+    saved_dialogue(tmp_path)
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    backend = Mock(
+        return_value=completion(
+            {
+                "status": "uncertain",
+                "text": "I cannot confirm Corin moved to Lyon.",
+                "citations": [],
+            }
+        )
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(extraction_cli, "local_completion", backend)
+
+    status = extraction_cli.main([*ASK, "--local-model-4b"])
+
+    assert status == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "uncertain"
+    assert report["text"] == "I do not know."
+    assert report["citations"] == []
