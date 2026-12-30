@@ -2,12 +2,11 @@
 
 import re
 
-from .answer_result import AnswerResult
+from .answer_result import AnswerResult, AnswerSource
 from .dialogue_constants import MAX_ANSWER_CODE_POINTS, MAX_COMPLETION_BYTES
 from .dialogue_error import DialogueError
 from .model_completion import ModelCompletion
 from .saved_json import decode_saved
-from .source_match import SourceMatch
 
 INLINE_MARKER = re.compile(r"\[(S[^\]\r\n]*)\]")
 
@@ -68,7 +67,7 @@ def _citation_issue(
 
 
 def accept_completion(
-    completion: ModelCompletion, sources: tuple[SourceMatch, ...], *, structured: bool = False
+    completion: ModelCompletion, sources: tuple[AnswerSource, ...], *, structured: bool = False
 ) -> AnswerResult:
     """Validate references against supplied passages before rendering structured markers."""
     status, text, ids = _response_fields(completion)

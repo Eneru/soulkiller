@@ -13,6 +13,7 @@ from soulkiller_text.dialogue_error import DialogueError
 from soulkiller_text.fixture_run import FixtureRun
 from soulkiller_text.model_completion import ModelCompletion
 from soulkiller_text.run_status import RunStatus
+from soulkiller_text.source_match import SourceMatch
 from soulkiller_text.source_search import search_evidence
 from soulkiller_text.worker_outcome import WorkerOutcome
 from soulkiller_text.worker_result import WorkerResult
@@ -59,6 +60,7 @@ def test_question_supplies_only_scoped_source_data_and_no_file_paths(tmp_path: P
         }
     ]
     assert "inez.pdf" not in str(calls) and "NEBULA-ORCHID" not in str(calls)
+    assert isinstance(result.sources[0], SourceMatch)
     assert result.sources[0].page_number == 1
 
 
@@ -119,7 +121,10 @@ def test_conflict_preserves_both_physical_page_references(tmp_path: Path) -> Non
     )
     # Assert
     assert result.status == "conflict" and len(calls) == 1
-    assert [source.page_number for source in result.sources] == [1, 2]
+    assert [source.page_number for source in result.sources if isinstance(source, SourceMatch)] == [
+        1,
+        2,
+    ]
     assert result.citations == ("S1", "S2")
 
 
@@ -150,6 +155,7 @@ def test_third_party_attribution_is_supplied_as_data(tmp_path: Path) -> None:
     # Assert
     source = json.loads(calls[0][1]["content"])["evidence"][0]
     assert source["declared_subject"] == source["declared_author"] == "Corin"
+    assert isinstance(result.sources[0], SourceMatch)
     assert result.sources[0].fixture_id == "shared-letter"
 
 

@@ -53,8 +53,8 @@ No version has been released yet.
 
 ### Added
 
-- Propose a local Inez memory slice with automatic statement capture,
-  attributed recall and deletion with exact-origin suppression.
+- Add local Inez statement capture, attributed recall after restart,
+  and deletion that survives replay of the original turn.
 
 - Allow local Inez questions to select saved passages automatically when the
   operator omits the evidence expression.

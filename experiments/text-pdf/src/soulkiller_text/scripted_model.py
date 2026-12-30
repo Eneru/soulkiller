@@ -29,6 +29,10 @@ SCRIPTS: dict[str, dict[str, tuple[str, str, list[str]]]] = {
         "fr": ("answer", "Corin collectionne des billes en verre. [S1]", ["S1"]),
         "en": ("answer", "Corin collects glass marbles. [S1]", ["S1"]),
     },
+    "corin-move": {
+        "fr": ("answer", "Corin dit avoir déménagé à Lyon. [S1]", ["S1"]),
+        "en": ("answer", "Corin told me he moved to Lyon. [S1]", ["S1"]),
+    },
     "uncertain": {
         "fr": ("uncertain", "Je ne sais pas.", []),
         "en": ("uncertain", "I do not know.", []),
