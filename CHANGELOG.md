@@ -55,6 +55,9 @@ No version has been released yet.
 
 ### Added
 
+- Propose explicit speaker attribution in answers that cite a conversational
+  memory.
+
 - Add local Inez statement capture, attributed recall after restart,
   and deletion that survives replay of the original turn.
 
