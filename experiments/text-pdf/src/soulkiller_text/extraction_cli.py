@@ -32,6 +32,7 @@ from .search_display import render_search
 from .search_report import SearchReport
 from .source_search import search_evidence, validate_search
 from .style_cli import style_arguments, style_text
+from .terminal_chat import chat_loop
 
 
 def _ask_arguments(child: argparse.ArgumentParser) -> None:
@@ -69,6 +70,16 @@ def _ask_arguments(child: argparse.ArgumentParser) -> None:
     )
 
 
+def _chat_arguments(child: argparse.ArgumentParser) -> None:
+    """Require the saved run, interlocutor and explicit offline model for the session."""
+    child.add_argument("--run-id", required=True)
+    child.add_argument("--profile", choices=(PERSONA_ID,), required=True)
+    child.add_argument("--speaker", required=True)
+    child.add_argument("--language", choices=("fr", "en"), required=True)
+    child.add_argument("--local-model-4b", action="store_true", required=True)
+    child.set_defaults(corpus=DIALOGUE_CORPUS, evidence_query=None, json=False)
+
+
 def _arguments(arguments: list[str] | None) -> argparse.Namespace:
     """Parse a small explicit interface; argparse handles usage errors before any writes."""
     parser = argparse.ArgumentParser(description="Run and inspect synthetic TXT/PDF extraction.")
@@ -89,7 +100,14 @@ def _arguments(arguments: list[str] | None) -> argparse.Namespace:
             _ask_arguments(child)
     memory_arguments(commands.add_parser("memory", help="Manage local conversational statements."))
     style_arguments(commands.add_parser("style", help="Manage the local concise setting."))
+    _chat_arguments(commands.add_parser("chat", help="Ask Inez several questions offline."))
     args = parser.parse_args(arguments)
+    if args.command == "chat":
+        try:
+            validate_label(args.speaker)
+        except ValueError as error:
+            parser.error(str(error))
+        return args
     if args.command in ("memory", "style"):
         return args
     if args.corpus is None:
@@ -159,21 +177,75 @@ def _ask_text(args: argparse.Namespace) -> str:
             structured = partial(simulate_completion, expected=expected)
     else:
         model = partial(demo_completion, case=args.demo_case, language=args.language)
+    return _dialogue_text(
+        args,
+        workspace,
+        args.question,
+        model,
+        structured=structured,
+        use_local_style=args.local_model or args.local_model_structured or args.local_model_4b,
+    )
+
+
+def _dialogue_text(
+    args: argparse.Namespace,
+    workspace: Path,
+    question: str,
+    model: Model | None,
+    *,
+    structured: StructuredModel | None,
+    use_local_style: bool,
+) -> str:
+    """Render one validated answer with the same evidence and rules in ask and chat."""
     result = ask_saved(
         workspace,
         args.corpus,
         args.run_id,
         args.profile,
-        args.question,
+        question,
         args.evidence_query,
         args.language,
         model,
         structured_model=structured,
         on_evidence=_announce_evidence,
         include_memory=args.speaker is not None,
-        use_local_style=args.local_model or args.local_model_structured or args.local_model_4b,
+        use_local_style=use_local_style,
     )
     return render_answer(result, as_json=args.json)
+
+
+def _report_failure(command: str, error: Exception) -> None:
+    """Emit the existing redacted diagnostic for a command or a failed chat turn."""
+    category = (
+        error.category
+        if isinstance(error, (CorpusError, RunStoreError, DialogueError))
+        else "invalid_saved_run"
+    )
+    if str(error) == "offline_environment_required":
+        category = "Offline container required: launch with --network none --memory 3g --cpus 2."
+    label = {"ask": "Dialogue", "chat": "Dialogue", "memory": "Memory", "style": "Style"}.get(
+        command, "Extraction"
+    )
+    if isinstance(error, DialogueError) and error.detail is not None:
+        print(f"Citation check: {error.detail}.", file=sys.stderr)
+    print(f"{label} failed: {category}", file=sys.stderr)
+
+
+def _chat(args: argparse.Namespace) -> None:
+    """Check that the run is complete before reading questions; inference starts on demand."""
+    workspace = Path.cwd()
+    status, _, _ = read_saved_evaluation(workspace, args.corpus, args.run_id)
+    if status is not RunStatus.COMPLETE:
+        raise DialogueError("incomplete_persona_run")
+    local = partial(local_completion, workspace=workspace, profile=QWEN_4B)
+
+    def answer(question: str) -> str:
+        """Use a fresh one-question inference lifecycle and retain no turn context."""
+        return _dialogue_text(
+            args, workspace, question, None, structured=local, use_local_style=True
+        )
+
+    chat_loop(answer, partial(_report_failure, "chat"))
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -189,6 +261,9 @@ def main(arguments: list[str] | None = None) -> int:
         if args.command == "ask":
             print(_ask_text(args))
             return SUCCESS
+        if args.command == "chat":
+            _chat(args)
+            return SUCCESS
         if args.command == "run":
             run_saved_corpus(Path.cwd(), args.corpus, args.run_id)
         status, specifications, rows = read_saved_evaluation(Path.cwd(), args.corpus, args.run_id)
@@ -199,22 +274,13 @@ def main(arguments: list[str] | None = None) -> int:
             return CANCELLED
         return SUCCESS if status is RunStatus.COMPLETE else FAILURE
     except (CorpusError, RunStoreError, DialogueError, ValueError) as error:
-        category = (
-            error.category
-            if isinstance(error, (CorpusError, RunStoreError, DialogueError))
-            else "invalid_saved_run"
-        )
-        if str(error) == "offline_environment_required":
-            category = (
-                "Offline container required: launch with --network none --memory 3g --cpus 2."
-            )
-        label = {"ask": "Dialogue", "memory": "Memory", "style": "Style"}.get(
-            args.command, "Extraction"
-        )
-        if isinstance(error, DialogueError) and error.detail is not None:
-            print(f"Citation check: {error.detail}.", file=sys.stderr)
-        print(f"{label} failed: {category}", file=sys.stderr)
+        _report_failure(args.command, error)
         return FAILURE
     except KeyboardInterrupt:
-        print("Interrupted; use show to inspect any saved progress.", file=sys.stderr)
+        message = (
+            "Chat interrupted."
+            if args.command == "chat"
+            else ("Interrupted; use show to inspect any saved progress.")
+        )
+        print(message, file=sys.stderr)
         return CANCELLED

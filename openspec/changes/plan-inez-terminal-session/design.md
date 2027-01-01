@@ -39,3 +39,14 @@ Type each line below at the question prompt:
 Use automated terminal input and an injected backend to check the sequence,
 a recoverable turn error, exit behavior and unchanged memory. Run the same
 synthetic walkthrough offline against Qwen3-4B and record the actual outcomes.
+
+## Offline walkthrough result
+
+A single chat process received the three questions and `/quit` in a
+network-disabled devcontainer with the pinned Qwen3-4B model. Inez
+answered `I collect paper stars. [S1]` with the exact `inez.txt` excerpt,
+then `Corin said: “I moved to Lyon.” [S1]` with the conversation citation
+to `demo-move-001`. The birth-date question returned
+`I do not know: no matching passage was retrieved.` and `Backend: not_called`.
+The process exited successfully after `/quit`; diagnostics recorded exactly
+two local generations.
