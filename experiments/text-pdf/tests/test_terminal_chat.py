@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from soulkiller_text import extraction_cli
-from soulkiller_text.conversation_memory import active_memories, say
+from soulkiller_text.conversation_memory import active_memories, inspect_turn, say
 from soulkiller_text.manual_cli_constants import CANCELLED
 
 from .dialogue_fixtures import completion, saved_dialogue
@@ -122,3 +122,113 @@ def test_invalid_speaker_fails_before_reading_input(
     assert failure.value.code == 2
     read.assert_not_called()
     local_backend.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("language", "first", "follow_up", "attribution"),
+    [
+        ("en", "Where did Corin move?", "And which city was that?", "Corin said:"),
+        ("fr", "Où Corin a-t-il déménagé ?", "Et c\u2019était dans quelle ville ?", "Corin a dit:"),
+    ],
+)
+def test_city_follow_up_reuses_topic_and_retrieves_again(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+    language: str,
+    first: str,
+    follow_up: str,
+    attribution: str,
+) -> None:
+    """Resolve the same moving topic in either language without carrying generated text."""
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    local_backend.return_value = completion(
+        {"status": "answer", "text": "Corin moved to Lyon.", "citations": ["S1"]}
+    )
+    monkeypatch.setattr(sys, "stdin", StringIO(f"{first}\n{follow_up}\n/quit\n"))
+    args = [*CHAT[:-2], language, CHAT[-1]]
+
+    status = extraction_cli.main(args)
+
+    assert status == 0
+    assert local_backend.call_count == 2
+    for call in local_backend.call_args_list:
+        messages, ids = call.args
+        assert first in messages[1]["content"]
+        assert ids == ("S1",)
+    output = capsys.readouterr().out
+    assert output.count(f"{attribution} “I moved to Lyon.” [S1]") == 2
+    assert output.count("[S1] Conversation inez, turn move-001") == 2
+
+
+def test_new_session_asks_for_clarification(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """An available memory does not resolve a reference without a session topic."""
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    monkeypatch.setattr(sys, "stdin", StringIO("And which city was that?\n/quit\n"))
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    assert "Whose move are you asking about?" in capsys.readouterr().out
+    local_backend.assert_not_called()
+
+
+def test_conflicting_move_does_not_establish_a_topic(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Clarify a reference after incompatible accounts instead of choosing one."""
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    say(tmp_path, "inez", "move-002", "Corin", "I moved to Lille.")
+    local_backend.return_value = completion(
+        {"status": "conflict", "text": "The sources disagree.", "citations": ["S1", "S2"]}
+    )
+    turns = "Where did Corin move?\nAnd which city was that?\n/quit\n"
+    monkeypatch.setattr(sys, "stdin", StringIO(turns))
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    output = capsys.readouterr().out
+    assert "Answer status: conflict" in output
+    assert "Whose move are you asking about?" in output
+    local_backend.assert_called_once()
+
+
+def test_removing_support_before_follow_up_causes_abstention(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Recheck active memory after the first answer and suppress a removed turn."""
+    say(tmp_path, "inez", "move-001", "Corin", "I moved to Lyon.")
+    local_backend.return_value = completion(
+        {"status": "answer", "text": "Corin moved to Lyon.", "citations": ["S1"]}
+    )
+    questions = iter(["Where did Corin move?", "And which city was that?", "/quit"])
+
+    def read_question(prompt: str) -> str:
+        """Remove the memory immediately before supplying the referring turn."""
+        question = next(questions)
+        if question.startswith("And"):
+            inspect_turn(tmp_path, "inez", "move-001", forget=True)
+        return question
+
+    monkeypatch.setattr("builtins.input", read_question)
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    output = capsys.readouterr().out
+    assert output.count("[S1] Conversation inez, turn move-001") == 1
+    assert "I do not know: no matching passage was retrieved." in output
+    local_backend.assert_called_once()

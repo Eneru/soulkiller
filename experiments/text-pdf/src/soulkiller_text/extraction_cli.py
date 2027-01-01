@@ -6,6 +6,7 @@ from functools import partial
 from pathlib import Path
 
 from .answer_display import render_answer
+from .answer_result import AnswerResult
 from .conversation_cli import memory_arguments, memory_text
 from .conversation_memory import validate_label
 from .corpus_error import CorpusError
@@ -177,7 +178,7 @@ def _ask_text(args: argparse.Namespace) -> str:
             structured = partial(simulate_completion, expected=expected)
     else:
         model = partial(demo_completion, case=args.demo_case, language=args.language)
-    return _dialogue_text(
+    result = _dialogue_answer(
         args,
         workspace,
         args.question,
@@ -186,8 +187,10 @@ def _ask_text(args: argparse.Namespace) -> str:
         use_local_style=args.local_model or args.local_model_structured or args.local_model_4b,
     )
 
+    return render_answer(result, as_json=args.json)
 
-def _dialogue_text(
+
+def _dialogue_answer(
     args: argparse.Namespace,
     workspace: Path,
     question: str,
@@ -195,9 +198,9 @@ def _dialogue_text(
     *,
     structured: StructuredModel | None,
     use_local_style: bool,
-) -> str:
-    """Render one validated answer with the same evidence and rules in ask and chat."""
-    result = ask_saved(
+) -> AnswerResult:
+    """Retrieve and validate one answer with the same evidence rules in ask and chat."""
+    return ask_saved(
         workspace,
         args.corpus,
         args.run_id,
@@ -211,7 +214,6 @@ def _dialogue_text(
         include_memory=args.speaker is not None,
         use_local_style=use_local_style,
     )
-    return render_answer(result, as_json=args.json)
 
 
 def _report_failure(command: str, error: Exception) -> None:
@@ -239,13 +241,13 @@ def _chat(args: argparse.Namespace) -> None:
         raise DialogueError("incomplete_persona_run")
     local = partial(local_completion, workspace=workspace, profile=QWEN_4B)
 
-    def answer(question: str) -> str:
-        """Use a fresh one-question inference lifecycle and retain no turn context."""
-        return _dialogue_text(
+    def answer(question: str) -> AnswerResult:
+        """Retrieve fresh evidence for the resolved question and invoke the model if supported."""
+        return _dialogue_answer(
             args, workspace, question, None, structured=local, use_local_style=True
         )
 
-    chat_loop(answer, partial(_report_failure, "chat"))
+    chat_loop(answer, partial(_report_failure, "chat"), args.language)
 
 
 def main(arguments: list[str] | None = None) -> int:

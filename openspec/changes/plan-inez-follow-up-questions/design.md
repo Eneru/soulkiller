@@ -29,3 +29,17 @@ Ask for Inez's date of birth and expect abstention. Restart chat and ask
 
 Automated tests also cover an ambiguous reference, a French equivalent and
 removal of the underlying memory between turns.
+
+## Implemented scope and walkthrough result
+
+The first resolver handles English and French city references after a supported
+single-subject moving question. The referring turn reuses that question's
+intent for fresh retrieval and generation. It keeps no generated answer text,
+source excerpts or citation IDs in the session state.
+
+With the pinned Qwen3-4B model in a network-disabled devcontainer, the initial
+question and the follow-up both returned `Corin said: “I moved to Lyon.” [S1]`.
+Both citations resolved to `demo-move-001`. The birth-date question abstained.
+A new chat receiving only the follow-up asked “Whose move are you asking
+about?” and reported `Backend: not_called`. The first process logged two
+generations and the restarted process logged none.
