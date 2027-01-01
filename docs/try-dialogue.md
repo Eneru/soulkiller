@@ -1,7 +1,7 @@
 # Try a sourced answer from the invented Inez persona
 
-Start with the scripted walkthrough to verify that the dialogue command resolves
-citations to exact saved passages. The placement simulation sends the synthetic
+Start a terminal session with Inez to try document citations and attributed
+recall in one run. The scripted walkthrough also verifies citation resolution. The placement simulation sends the synthetic
 prompt to a separate worker process. The optional Qwen3 comparison runs the
 pinned models offline. The local memory walkthrough uses explicit statement input.
 
@@ -26,7 +26,31 @@ python -m soulkiller_text run \
   --corpus experiments/text-pdf/examples/persona-inez --run-id inez-local-001
 ~~~
 
-## 2. Verify the citation walkthrough
+## 2. Ask Inez several questions in one session
+
+With the pinned offline 4B model prepared as described in this guide, save
+Corin's statement under a fresh turn ID and start the session as Mara:
+
+~~~sh
+python -m soulkiller_text memory say --profile inez --turn-id demo-move-001 \
+  --speaker Corin --text "I moved to Lyon."
+python -m soulkiller_text chat --run-id inez-local-001 --profile inez \
+  --speaker Mara --language en --local-model-4b
+~~~
+
+Type one question per line:
+
+| Question | What to check |
+| --- | --- |
+| What do you collect? | The citation resolves to the saved document saying Inez collects paper stars. |
+| Where did Corin move? | The answer attributes the statement to Corin; the citation resolves to his saved turn. |
+| What is your date of birth? | Inez says she does not know and reports `Backend: not_called`. |
+
+Use `/quit` or end of input to exit. Each question is self-contained.
+Questions and answers do not become saved memories. Use the existing
+memory and style commands to manage local state.
+
+### Verify citation display with a scripted answer
 
 ~~~sh
 python -m soulkiller_text ask --run-id inez-local-001 --profile inez \

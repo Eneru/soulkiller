@@ -10,9 +10,9 @@ or demonstrated.
 
 Follow the [current extraction guide](docs/try-extraction.md): run the synthetic
 example, inspect saved text/PDF pages, check reference facts and find source
-passages. The [dialogue walkthrough](docs/try-dialogue.md) starts with a scripted
-answer and exact citations, then shows a simulated inference worker and the
-optional offline Qwen3 experiment.
+passages. The [dialogue walkthrough](docs/try-dialogue.md) starts with a terminal
+session with Inez using offline Qwen3-4B, then shows the scripted citation
+example and simulated inference worker.
 
 ## Project status
 

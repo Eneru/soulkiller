@@ -8,6 +8,9 @@ No version has been released yet.
 
 ### Changed
 
+- Add an offline terminal session for asking Inez several independent
+  questions with document citations, attributed recall and abstention.
+
 - Allow Inez to use an explicit local concise-replies setting with inspectable
   provenance, removal and replay suppression.
 - Refresh matching Ubuntu curl and SQLite package pins for clean devcontainer builds.
