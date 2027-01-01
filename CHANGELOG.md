@@ -8,6 +8,9 @@ No version has been released yet.
 
 ### Changed
 
+- Resolve simple English and French follow-ups about a move in the current
+  Inez chat, with fresh citations and clarification when the topic is unclear.
+
 - Add an offline terminal session for asking Inez several independent
   questions with document citations, attributed recall and abstention.
 

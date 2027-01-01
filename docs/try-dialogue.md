@@ -44,9 +44,15 @@ Type one question per line:
 | --- | --- |
 | What do you collect? | The citation resolves to the saved document saying Inez collects paper stars. |
 | Where did Corin move? | The answer attributes the statement to Corin; the citation resolves to his saved turn. |
+| And which city was that? | Asked right after the move question, Inez again attributes the move to Corin and cites the saved turn. |
 | What is your date of birth? | Inez says she does not know and reports `Backend: not_called`. |
 
-Use `/quit` or end of input to exit. Each question is self-contained.
+Use `/quit` or end of input to exit. Restart and ask “And which city was
+that?” as the first question. Inez asks whose move you mean and reports
+`Backend: not_called`. Chat keeps one supported moving topic in the current
+session and retrieves sources again on every resolved question. The French
+equivalent is “Où Corin a-t-il déménagé ?” followed by “Et c’était dans quelle
+ville ?”.
 Questions and answers do not become saved memories. Use the existing
 memory and style commands to manage local state.
 
