@@ -36,3 +36,14 @@ that existing citation and abstention paths still work. Provide a short
 manual run with the pinned local model and report its observed wording.
 Model phrasing may vary, so the automated assertion targets the applied
 instruction and the preserved answer contract.
+
+## Local model walkthrough result
+
+In a network-disabled devcontainer, Qwen3-4B answered “What do you collect?”
+as `I collect paper stars. [S1]` before activation, with Mara's setting
+active, and after removal and exact replay. The citation resolved to the
+same document excerpt in all three runs. Inspection showed Mara's request
+and the replay receipt stayed inactive. The baseline wording was already
+concise, so this run demonstrates the lifecycle and preserved citation, with
+no observed reduction in reply length. The automated test verifies the exact
+instruction is added and removed across independent CLI invocations.

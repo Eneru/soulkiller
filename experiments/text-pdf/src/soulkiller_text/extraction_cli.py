@@ -31,6 +31,7 @@ from .search_constants import DEFAULT_SEARCH_LIMIT
 from .search_display import render_search
 from .search_report import SearchReport
 from .source_search import search_evidence, validate_search
+from .style_cli import style_arguments, style_text
 
 
 def _ask_arguments(child: argparse.ArgumentParser) -> None:
@@ -87,8 +88,9 @@ def _arguments(arguments: list[str] | None) -> argparse.Namespace:
         if command == "ask":
             _ask_arguments(child)
     memory_arguments(commands.add_parser("memory", help="Manage local conversational statements."))
+    style_arguments(commands.add_parser("style", help="Manage the local concise setting."))
     args = parser.parse_args(arguments)
-    if args.command == "memory":
+    if args.command in ("memory", "style"):
         return args
     if args.corpus is None:
         args.corpus = DIALOGUE_CORPUS if args.command == "ask" else DEFAULT_CORPUS
@@ -169,6 +171,7 @@ def _ask_text(args: argparse.Namespace) -> str:
         structured_model=structured,
         on_evidence=_announce_evidence,
         include_memory=args.speaker is not None,
+        use_local_style=args.local_model or args.local_model_structured or args.local_model_4b,
     )
     return render_answer(result, as_json=args.json)
 
@@ -179,6 +182,9 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         if args.command == "memory":
             print(memory_text(Path.cwd(), args))
+            return SUCCESS
+        if args.command == "style":
+            print(style_text(Path.cwd(), args))
             return SUCCESS
         if args.command == "ask":
             print(_ask_text(args))
@@ -202,7 +208,9 @@ def main(arguments: list[str] | None = None) -> int:
             category = (
                 "Offline container required: launch with --network none --memory 3g --cpus 2."
             )
-        label = {"ask": "Dialogue", "memory": "Memory"}.get(args.command, "Extraction")
+        label = {"ask": "Dialogue", "memory": "Memory", "style": "Style"}.get(
+            args.command, "Extraction"
+        )
         if isinstance(error, DialogueError) and error.detail is not None:
             print(f"Citation check: {error.detail}.", file=sys.stderr)
         print(f"{label} failed: {category}", file=sys.stderr)
