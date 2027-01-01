@@ -1,9 +1,6 @@
 """Exercise memory across process restarts and check its saved scope and failure paths."""
 
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -13,7 +10,7 @@ from soulkiller_text import extraction_cli
 from soulkiller_text.conversation_memory import active_memories, say
 from soulkiller_text.dialogue_error import DialogueError
 
-from .dialogue_fixtures import completion, saved_dialogue
+from .dialogue_fixtures import completion, run_dialogue_process, saved_dialogue
 
 SAY = [
     "memory",
@@ -43,27 +40,12 @@ ASK = [
 ]
 
 
-def _process(workspace: Path, args: list[str]) -> dict[str, object]:
-    """Start an independent Python process and decode its safe JSON receipt."""
-    source = Path(__file__).resolve().parents[1] / "src"
-    result = subprocess.run(
-        [sys.executable, "-m", "soulkiller_text", *args],
-        cwd=workspace,
-        env={**os.environ, "PYTHONPATH": str(source)},
-        check=True,
-        capture_output=True,
-        timeout=15,
-    )
-    output: dict[str, object] = json.loads(result.stdout)
-    return output
-
-
 def test_recall_after_restart_resolves_corin_statement(tmp_path: Path) -> None:
     """Let Mara recall Corin's explicit statement across independent CLI processes."""
     saved_dialogue(tmp_path)
-    assert _process(tmp_path, SAY)["active"] is True
+    assert run_dialogue_process(tmp_path, SAY)["active"] is True
 
-    report = _process(tmp_path, [*ASK, "--demo-case", "corin-move"])
+    report = run_dialogue_process(tmp_path, [*ASK, "--demo-case", "corin-move"])
 
     assert report["status"] == "answer"
     assert report["text"] == "Corin said: “I moved to Lyon.” [S1]"
@@ -87,14 +69,16 @@ def test_replaying_deleted_turn_preserves_origin_without_recall(
 ) -> None:
     """Replay the same turn after restart and ensure no removed evidence reaches inference."""
     saved_dialogue(tmp_path)
-    _process(tmp_path, SAY)
-    receipt = _process(tmp_path, ["memory", "forget", "--profile", "inez", "--turn-id", "move-001"])
+    run_dialogue_process(tmp_path, SAY)
+    receipt = run_dialogue_process(
+        tmp_path, ["memory", "forget", "--profile", "inez", "--turn-id", "move-001"]
+    )
     assert receipt["active"] is False
     backend = Mock()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(extraction_cli, "local_completion", backend)
 
-    replay = _process(tmp_path, SAY)
+    replay = run_dialogue_process(tmp_path, SAY)
     result = extraction_cli.main([*ASK, "--local-model-4b"])
 
     assert replay["active"] is False
@@ -103,7 +87,9 @@ def test_replaying_deleted_turn_preserves_origin_without_recall(
     assert report["backend"] == "not_called"
     assert report["sources"] == []
     backend.assert_not_called()
-    original = _process(tmp_path, ["memory", "show", "--profile", "inez", "--turn-id", "move-001"])
+    original = run_dialogue_process(
+        tmp_path, ["memory", "show", "--profile", "inez", "--turn-id", "move-001"]
+    )
     assert original == {
         "persona": "inez",
         "turn_id": "move-001",

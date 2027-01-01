@@ -89,34 +89,56 @@ def _turn_ids(root: int) -> list[str]:
     return sorted(turns)
 
 
-def say(workspace: Path, persona: str, turn: str, speaker: str, statement: str) -> bool:
-    """Save one statement and make its memory active unless the same turn was forgotten."""
+def _store_turn(
+    root: int, reference: ConversationReference, *, single_active: bool
+) -> tuple[ConversationReference, bool]:
+    """Resolve replay or record a new turn while the caller owns the directory lock."""
+    turn = reference.turn_id
     name = _turn_name(turn)
-    validate_label(speaker)
-    validate_label(statement, MAX_STATEMENT)
-    with memory_directory(workspace, persona, create=True) as root:
+    if _present(root, name):
+        previous = _read_turn(root, reference.persona, turn)
+        if previous != reference:
+            raise DialogueError("conversation_turn_conflict")
+        return previous, not _forgotten(root, turn)
+    if _forgotten(root, turn):
+        raise DialogueError("invalid_conversation_record")
+    turns = _turn_ids(root)
+    if single_active:
+        for existing in turns:
+            if not _forgotten(root, existing):
+                return _read_turn(root, reference.persona, existing), True
+    if len(turns) >= MAX_TURNS:
+        raise DialogueError("conversation_memory_limit")
+    payload = encode_saved({"speaker": reference.speaker, "statement": reference.statement})
+    publish_record(root, name, encode_frame(payload))
+    return reference, True
+
+
+def capture_turn(
+    workspace: Path, reference: ConversationReference, *, style: bool = False
+) -> tuple[ConversationReference, bool]:
+    """Validate and atomically capture a statement or the sole active style request."""
+    _turn_name(reference.turn_id)
+    validate_label(reference.speaker)
+    validate_label(reference.statement, MAX_STATEMENT)
+    with memory_directory(workspace, reference.persona, create=True, style=style) as root:
         if root is None:
             raise DialogueError("conversation_memory_storage_failed")
-        if _present(root, name):
-            previous = _read_turn(root, persona, turn)
-            if (previous.speaker, previous.statement) != (speaker, statement):
-                raise DialogueError("conversation_turn_conflict")
-            return not _forgotten(root, turn)
-        if _forgotten(root, turn):
-            raise DialogueError("invalid_conversation_record")
-        if len(_turn_ids(root)) >= MAX_TURNS:
-            raise DialogueError("conversation_memory_limit")
-        payload = encode_saved({"speaker": speaker, "statement": statement})
-        publish_record(root, name, encode_frame(payload))
-        return True
+        return _store_turn(root, reference, single_active=style)
+
+
+def say(workspace: Path, persona: str, turn: str, speaker: str, statement: str) -> bool:
+    """Save a statement and report whether it is active after replay checks."""
+    _, active = capture_turn(workspace, ConversationReference(persona, turn, speaker, statement))
+    return active
 
 
 def inspect_turn(
-    workspace: Path, persona: str, turn: str, *, forget: bool = False
+    workspace: Path, persona: str, turn: str, *, forget: bool = False, style: bool = False
 ) -> tuple[ConversationReference, bool]:
     """Read an original turn or publish its durable suppression marker, idempotently."""
     name = _turn_name(turn)
-    with memory_directory(workspace, persona) as root:
+    with memory_directory(workspace, persona, style=style) as root:
         if root is None or not _present(root, name):
             raise DialogueError("conversation_turn_unavailable")
         reference = _read_turn(root, persona, turn)
@@ -126,9 +148,11 @@ def inspect_turn(
         return reference, active and not forget
 
 
-def active_memories(workspace: Path, persona: str) -> tuple[ConversationReference, ...]:
+def active_memories(
+    workspace: Path, persona: str, *, style: bool = False
+) -> tuple[ConversationReference, ...]:
     """Read a consistent bounded snapshot with every suppressed turn excluded."""
-    with memory_directory(workspace, persona) as root:
+    with memory_directory(workspace, persona, style=style) as root:
         if root is None:
             return ()
         return tuple(

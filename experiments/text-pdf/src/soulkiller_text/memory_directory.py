@@ -10,7 +10,8 @@ from .confined_files import _directory_flags
 from .dialogue_error import DialogueError
 from .run_store_paths import _workspace, validate_name
 
-MEMORY_PARTS = (".soulkiller-local", "conversation-memory-v1")
+MEMORY_NAMESPACE = "conversation-memory-v1"
+STYLE_NAMESPACE = "style-memory-v1"
 
 
 def _open_child(parent: int, name: str, *, create: bool) -> int:
@@ -27,15 +28,16 @@ def _open_child(parent: int, name: str, *, create: bool) -> int:
 
 @contextmanager
 def memory_directory(
-    workspace: Path, persona: str, *, create: bool = False
+    workspace: Path, persona: str, *, create: bool = False, style: bool = False
 ) -> Iterator[int | None]:
-    """Lock the persona directory itself; closing the fd releases its Linux flock."""
+    """Lock one confined persona namespace; closing its directory fd releases the Linux flock."""
     validate_name(persona)
+    namespace = STYLE_NAMESPACE if style else MEMORY_NAMESPACE
     try:
         with _workspace(workspace) as anchor:
             current = os.dup(anchor)
             try:
-                for part in (*MEMORY_PARTS, persona):
+                for part in (".soulkiller-local", namespace, persona):
                     try:
                         child = _open_child(current, part, create=create)
                     except FileNotFoundError:

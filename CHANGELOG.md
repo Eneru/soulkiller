@@ -8,6 +8,10 @@ No version has been released yet.
 
 ### Changed
 
+- Allow Inez to use an explicit local concise-replies setting with inspectable
+  provenance, removal and replay suppression.
+- Refresh matching Ubuntu curl and SQLite package pins for clean devcontainer builds.
+
 - Attribute recalled statements to their saved speakers in Inez's answer,
   with citations to the original turns and separate excerpts for documents.
 

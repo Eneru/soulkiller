@@ -95,6 +95,35 @@ the ignored workspace directory. Use synthetic text for these experiments.
 The [offline attribution check](../openspec/changes/plan-memory-attribution/design.md#verification)
 records the attributed answer from a real Qwen3-4B run.
 
+### Try an explicit speaking-style change
+
+With the offline 4B model prepared, ask the same supported question before
+activation, after activation, and after removal:
+
+~~~sh
+python -m soulkiller_text ask --run-id inez-local-001 --profile inez --speaker Corin \
+  --question "What do you collect?" --language en --local-model-4b
+~~~
+
+As Mara, enable the predefined concise setting and inspect its origin:
+
+~~~sh
+python -m soulkiller_text style enable --profile inez --turn-id demo-style-001 \
+  --speaker Mara --text "Please keep your replies concise."
+python -m soulkiller_text style show --profile inez --turn-id demo-style-001
+~~~
+
+The receipt shows `"active": true` and Mara's original request. The next local
+answer based on documents receives the fixed phrasing instruction. Model
+wording can vary, and a short baseline may already be concise.
+
+~~~sh
+python -m soulkiller_text style forget --profile inez --turn-id demo-style-001
+~~~
+
+Inspect the turn again or repeat the exact enable command to confirm it stays
+inactive. Use a fresh turn ID to enable the setting again.
+
 ## 3. Try the placement simulation
 
 In the same offline devcontainer, send the approved conflict case to a

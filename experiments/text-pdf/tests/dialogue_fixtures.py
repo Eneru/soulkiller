@@ -1,7 +1,10 @@
 """Independent invented saved runs and recording model collaborators."""
 
 import json
+import os
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -104,3 +107,18 @@ def saved_dialogue(
                     }
                 ).encode(),
             )
+
+
+def run_dialogue_process(workspace: Path, args: list[str]) -> dict[str, object]:
+    """Start an independent Python process and decode its safe JSON receipt."""
+    source = Path(__file__).resolve().parents[1] / "src"
+    result = subprocess.run(
+        [sys.executable, "-m", "soulkiller_text", *args],
+        cwd=workspace,
+        env={**os.environ, "PYTHONPATH": str(source)},
+        check=True,
+        capture_output=True,
+        timeout=15,
+    )
+    output: dict[str, object] = json.loads(result.stdout)
+    return output
