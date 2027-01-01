@@ -21,17 +21,21 @@ def memory_arguments(parser: argparse.ArgumentParser) -> None:
             command.add_argument("--text", required=True)
 
 
+def statement_text(workspace: Path, persona: str, speaker: str, turn: str, statement: str) -> str:
+    """Save explicit input and report its active state without echoing the statement."""
+    active = say(workspace, persona, turn, speaker, statement)
+    return json.dumps({"persona": persona, "turn_id": turn, "active": active}, ensure_ascii=True)
+
+
 def memory_text(workspace: Path, args: argparse.Namespace) -> str:
     """Apply one local operation and serialize a receipt with escaped text."""
     turn, persona = args.turn_id, args.profile
-    payload: dict[str, object] = {"persona": persona, "turn_id": turn}
     if args.memory_action == "say":
-        payload["active"] = say(workspace, persona, turn, args.speaker, args.text)
-    else:
-        reference, active = inspect_turn(
-            workspace, persona, turn, forget=args.memory_action == "forget"
-        )
-        payload["active"] = active
-        if args.memory_action == "show":
-            payload["origin"] = asdict(reference)
+        return statement_text(workspace, persona, args.speaker, turn, args.text)
+    reference, active = inspect_turn(
+        workspace, persona, turn, forget=args.memory_action == "forget"
+    )
+    payload: dict[str, object] = {"persona": persona, "turn_id": turn, "active": active}
+    if args.memory_action == "show":
+        payload["origin"] = asdict(reference)
     return json.dumps(payload, ensure_ascii=True)

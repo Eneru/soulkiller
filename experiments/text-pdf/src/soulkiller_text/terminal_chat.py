@@ -21,26 +21,41 @@ def _clarification(language: str) -> AnswerResult:
     return AnswerResult("uncertain", text, (), (), NO_BACKEND)
 
 
+def _submit_statement(parts: list[str], capture: Callable[[str, str], str]) -> None:
+    """Validate the command shape before submitting literal text and printing its receipt."""
+    if len(parts) != 3:
+        raise DialogueError("invalid_chat_statement")
+    _, turn, text = parts
+    print(capture(turn, text), flush=True)
+
+
 def chat_loop(
     answer: Callable[[str], AnswerResult],
     report_error: Callable[[Exception], None],
     language: str,
+    *,
+    capture: Callable[[str, str], str],
 ) -> None:
-    """Reuse a compatible question as a topic and clear it on unsupported turns."""
+    """Dispatch explicit statements and preserve only a supported question topic."""
     topic: str | None = None
     while True:
         try:
-            question = input("Inez> ").strip()
+            line = input("Inez> ")
         except EOFError:
             print()
             return
+        question = line.strip()
         if question == "/quit":
             return
         if not question:
             continue
+        parts = line.split(maxsplit=2)
         effective_question = topic if is_city_follow_up(question, language) else question
         topic = None
         try:
+            if parts[0] == "/say":
+                _submit_statement(parts, capture)
+                continue
             result = (
                 _clarification(language)
                 if effective_question is None

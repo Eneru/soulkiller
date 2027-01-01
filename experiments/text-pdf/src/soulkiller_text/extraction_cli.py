@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .answer_display import render_answer
 from .answer_result import AnswerResult
-from .conversation_cli import memory_arguments, memory_text
+from .conversation_cli import memory_arguments, memory_text, statement_text
 from .conversation_memory import validate_label
 from .corpus_error import CorpusError
 from .corpus_fixture import CorpusFixture
@@ -247,7 +247,12 @@ def _chat(args: argparse.Namespace) -> None:
             args, workspace, question, None, structured=local, use_local_style=True
         )
 
-    chat_loop(answer, partial(_report_failure, "chat"), args.language)
+    chat_loop(
+        answer,
+        partial(_report_failure, "chat"),
+        args.language,
+        capture=partial(statement_text, workspace, args.profile, args.speaker),
+    )
 
 
 def main(arguments: list[str] | None = None) -> int:
