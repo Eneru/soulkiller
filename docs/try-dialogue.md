@@ -53,8 +53,24 @@ that?” as the first question. Inez asks whose move you mean and reports
 session and retrieves sources again on every resolved question. The French
 equivalent is “Où Corin a-t-il déménagé ?” followed by “Et c’était dans quelle
 ville ?”.
-Questions and answers do not become saved memories. Use the existing
-memory and style commands to manage local state.
+Questions and answers leave saved memories unchanged. Use the memory and
+style commands to inspect and manage local state.
+
+### Tell Inez something without leaving chat
+
+Start `chat` with `--speaker Corin` and enter this line at the prompt with a
+fresh turn ID:
+
+~~~text
+/say demo-chat-move-001 I moved to Lyon.
+~~~
+
+The receipt shows `"active": true`. Ask `Where did Corin move?` in that session,
+then start a session as Mara and ask again. Both answers can cite Corin's saved
+turn. Use `memory show` and `memory forget` with the same turn ID to inspect
+and remove the memory. Replaying the same `/say` line as Corin after removal
+shows `"active": false`. If another active Corin memory matches the question,
+inspect the next answer for its citation to that other turn.
 
 ### Verify citation display with a scripted answer
 

@@ -8,6 +8,9 @@ No version has been released yet.
 
 ### Changed
 
+- Support explicit statements through `/say` inside Inez chat, with immediate
+  recall, speaker attribution and replay suppression after removal.
+
 - Resolve simple English and French follow-ups about a move in the current
   Inez chat, with fresh citations and clarification when the topic is unclear.
 

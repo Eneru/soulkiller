@@ -232,3 +232,82 @@ def test_removing_support_before_follow_up_causes_abstention(
     assert output.count("[S1] Conversation inez, turn move-001") == 1
     assert "I do not know: no matching passage was retrieved." in output
     local_backend.assert_called_once()
+
+
+def test_say_makes_statement_available_to_the_next_question(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Capture literal text under the session speaker, then recall it with one generation."""
+    statement = "I moved to Lyon.  "
+    monkeypatch.setattr(
+        sys, "stdin", StringIO(f"/say move-chat {statement}\nWhere did Mara move?\n/quit\n")
+    )
+    local_backend.return_value = completion(
+        {"status": "answer", "text": "Mara moved to Lyon.", "citations": ["S1"]}
+    )
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    local_backend.assert_called_once()
+    output = capsys.readouterr().out
+    assert '"turn_id": "move-chat", "active": true' in output
+    assert "Mara said: “I moved to Lyon.  ” [S1]" in output
+    assert "[S1] Conversation inez, turn move-chat" in output
+    assert active_memories(tmp_path, "inez")[0].statement == statement
+
+
+def test_say_reports_bad_input_and_preserves_a_conflicting_origin(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Reject malformed input and a conflicting replay, then accept the next command."""
+    say(tmp_path, "inez", "move-chat", "Mara", "I moved to Lyon.")
+    before = active_memories(tmp_path, "inez")
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        StringIO(
+            "/say move-chat\n/say move-chat I moved to Paris.\n"
+            "/say move-chat I moved to Lyon.\n/quit\n"
+        ),
+    )
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    captured = capsys.readouterr()
+    assert "invalid_chat_statement" in captured.err
+    assert "conversation_turn_conflict" in captured.err
+    assert '"active": true' in captured.out
+    assert active_memories(tmp_path, "inez") == before
+    local_backend.assert_not_called()
+
+
+def test_say_replay_keeps_a_removed_turn_inactive(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    local_backend: Mock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Confirm existing suppression also applies to the chat command."""
+    say(tmp_path, "inez", "move-chat", "Mara", "I moved to Lyon.")
+    original, _ = inspect_turn(tmp_path, "inez", "move-chat", forget=True)
+    monkeypatch.setattr(
+        sys, "stdin", StringIO("/say move-chat I moved to Lyon.\nWhere did Mara move?\n/quit\n")
+    )
+
+    status = extraction_cli.main(CHAT)
+
+    assert status == 0
+    output = capsys.readouterr().out
+    assert '"active": false' in output
+    assert "Backend: not_called" in output
+    assert "I moved to Lyon." not in output
+    assert inspect_turn(tmp_path, "inez", "move-chat") == (original, False)
+    local_backend.assert_not_called()
